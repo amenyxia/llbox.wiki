@@ -43,6 +43,30 @@
 - **Free VRAM:** Unloads model weights from GPU memory while keeping the runner ready to reload quickly—or let llbox's scheduler free VRAM automatically during eviction.
 - **lifecycle.cleanup hooks:** Recipes can define cleanup commands that run automatically after stop or removal to remove temporary sockets, lock files, or scratch caches.
 
+### In-process model switching (no restart) `lifecycle.mode: shared`
+
+*Keep a runner process alive and switch models in-process—either natively via the request's model field or via explicit load/unload actions.*
+
+- **Native shared servers (mode: shared):** For engines that load or route models natively from the incoming `model` field (such as **oMLX** or **Speaches**), set `lifecycle.mode: shared` (and optionally `multi_model: true`). llbox launches the process once and routes every model on that install through the same running server with zero restarts.
+- **Explicit load / unload actions (lifecycle.load & unload):** For servers that swap models via an API or CLI command (such as **TabbyAPI**), define `lifecycle.load` and `lifecycle.unload` using `http` or `exec` actions. Templates can interpolate `${{ port }}`, `${{ model.id }}`, `${{ model.path }}`, and `${{ params.<key> }}`.
+
+**Shared server with explicit load/unload (recipe.yaml)**
+```yaml
+lifecycle:
+  mode: shared
+  prefer: free
+  load:
+    http:
+      method: POST
+      url: http://127.0.0.1:${{ port }}/v1/model/load
+      json:
+        model_name: "${{ model.id }}"
+  unload:
+    http:
+      method: POST
+      url: http://127.0.0.1:${{ port }}/v1/model/unload
+```
+
 ### Configs, Custom parameters, Embedded WebUIs & Actions
 
 *Tune engine flags, edit config files in place, use integrated web UIs, and run recipe tools safely.*
